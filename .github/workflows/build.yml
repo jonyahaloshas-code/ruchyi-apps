@@ -1,0 +1,86 @@
+# Сборка приложения «Ручьи» для Android в облаке GitHub.
+# Запуск: вкладка Actions → «Сборка Android» → Run workflow. Готовый ruchyi.apk — внизу страницы запуска (Artifacts).
+name: Сборка Android
+
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Android (APK + AAB)
+    runs-on: ubuntu-latest
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+
+      - name: Иконки и заставка из SVG
+        run: |
+          sudo apt-get install -y -q librsvg2-bin imagemagick >/dev/null
+          cd resources
+          rsvg-convert icon.svg -o icon-only.png
+          rsvg-convert icon-foreground.svg -o icon-foreground.png
+          convert -size 1024x1024 xc:white icon-background.png
+          rsvg-convert splash.svg -o splash.png
+          cp splash.png splash-dark.png
+          cp icon-only.png icon.png
+          cp icon-only.png ../www/icon.png
+
+      - name: Установка зависимостей
+        run: npm install --no-audit --no-fund
+
+      - name: Создание Android-проекта
+        run: npm run setup:android
+
+      - name: Ключ подписи
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/ruchyi.keystore
+            PASS="$KS_PASS"
+          else
+            echo "Секрет ANDROID_KEYSTORE_BASE64 не задан — создаю временный ключ."
+            PASS=ruchyi-temp-pass
+            keytool -genkeypair -keystore android/app/ruchyi.keystore -alias ruchyi \
+              -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PASS" -keypass "$PASS" \
+              -dname "CN=Ruchyi, O=Ruchyi, C=RU"
+          fi
+          cat >> android/app/build.gradle <<EOF
+
+          android {
+              signingConfigs {
+                  ruchyi {
+                      storeFile file("ruchyi.keystore")
+                      storePassword "$PASS"
+                      keyAlias "ruchyi"
+                      keyPassword "$PASS"
+                  }
+              }
+              buildTypes { release { signingConfig signingConfigs.ruchyi } }
+          }
+          EOF
+
+      - name: Сборка
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../ruchyi.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../ruchyi.aab
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ruchyi-Android
+          path: |
+            ruchyi.apk
+            ruchyi.aab
