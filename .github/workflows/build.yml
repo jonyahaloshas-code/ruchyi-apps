@@ -5,6 +5,9 @@ name: Сборка Android
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   android:
     name: Android (APK + AAB)
@@ -83,3 +86,12 @@ jobs:
           path: |
             ruchyi.apk
             ruchyi.aab
+
+      - name: Публикация в Releases (постоянная ссылка на скачивание)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest ruchyi.apk ruchyi.aab \
+            --title "Ручьи для Android" \
+            --notes "Приложение маркетплейса «Ручьи» для Android. Установите ruchyi.apk на телефон."
