@@ -1,0 +1,31 @@
+{
+  "appId": "ru.ruchyi.market",
+  "appName": "Ручьи",
+  "webDir": "www",
+  "server": {
+    "url": "https://xn----8sbpjmkzeuc8b8c.xn--p1ai/?source=app",
+    "cleartext": false,
+    "errorPath": "offline.html",
+    "allowNavigation": ["xn----8sbpjmkzeuc8b8c.xn--p1ai", "*.xn----8sbpjmkzeuc8b8c.xn--p1ai"]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#ffffff"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#ffffff",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "backgroundColor": "#ffffff",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#132867"
+    }
+  }
+}
